@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model BaseModel {
+  id        Int      @id @default(autoincrement())
+  uuid      String   @default(uuid())
+  name      String?
+  data      Json?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  models    Model[]
+
+  @@map("baseModel")
+}
+
+model Model {
+  id          Int         @id @default(autoincrement())
+  uuid        String      @unique @default(uuid())
+  name        String
+  baseModelId Int
+  data        Json?
+  stageId     Int
+  status      modelStatus @default(INITIALIZED)
+  stage       Stage       @relation(fields: [stageId], references: [id])
+  baseModel   BaseModel   @relation(fields: [baseModelId], references: [id])
+  resources   Resource[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  modelAllocation ModelAllocation[]
+
+  @@map("model")
+}
+
+model ModelAllocation {
+  id        Int                 @id @default(autoincrement())
+  uuid      String              @unique @default(uuid())
+  userId    String?
+  groupId   String?
+  modelId   Int
+  type      modelAllocationType @default(VIEW)
+  model     Model               @relation(fields: [modelId], references: [id])
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@map(name: "modelAllocation")
+}
+
+model Resource {
+  id        Int          @id @default(autoincrement())
+  uuid      String       @default(uuid())
+  type      resourceType @default(IMAGE)
+  modelId   Int?
+  model     Model?       @relation(fields: [modelId], references: [id])
+  data      Json?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@map("resource")
+}
+
+model Stage {
+  id    Int     @id @default(autoincrement())
+  order Int
+  name  String?
+  Model Model[]
+
+  @@map("stage")
+}
+
+enum resourceType {
+  IMAGE
+}
+
+enum modelAllocationType {
+  VIEW
+  EDIT
+  OWNER
+}
+
+enum modelStatus {
+  INITIALIZED
+  INPROGRESS
+  COMPLETED
+  FAILED
+}
